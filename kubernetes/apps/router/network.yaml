@@ -96,6 +96,18 @@ spec:
           podSelector:
             matchLabels:
               app: hello-world
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: bitprep
+          podSelector:
+            matchLabels:
+              app: bitprep-frontend
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: bitprep
+          podSelector:
+            matchLabels:
+              app: bitprep-backend
       ports:
         - protocol: TCP
           port: 80
