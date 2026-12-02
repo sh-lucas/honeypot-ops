@@ -1,0 +1,113 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: agyx-api
+  namespace: agyx
+spec:
+  ports:
+    - port: 80
+      targetPort: 80
+      protocol: TCP
+  selector:
+    app: agyx-api
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agyx-portal
+  namespace: agyx
+spec:
+  ports:
+    - port: 80
+      targetPort: 80
+      protocol: TCP
+  selector:
+    app: agyx-portal
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agyx-cliente
+  namespace: agyx
+spec:
+  ports:
+    - port: 80
+      targetPort: 80
+      protocol: TCP
+  selector:
+    app: agyx-cliente
+  type: ClusterIP
+---
+# Só o router (hostNetwork) entra; ver kubernetes/apps/router.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress
+  namespace: agyx
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: router
+          podSelector:
+            matchLabels:
+              app: router
+      ports:
+        - protocol: TCP
+          port: 80
+---
+# Fronts são estáticos: nenhuma saída.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: fronts-egress
+  namespace: agyx
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: [agyx-portal, agyx-cliente]
+  policyTypes:
+    - Egress
+---
+# API: DNS e internet (GCS/OAuth do Google), faixas privadas negadas. Mesmo
+# formato da plinth-egress.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-egress
+  namespace: agyx
+spec:
+  podSelector:
+    matchLabels:
+      app: agyx-api
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10

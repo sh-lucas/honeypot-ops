@@ -1,0 +1,74 @@
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: agyx-api
+  namespace: flux-system
+spec:
+  image: registry.sh-lucas.dev/agyx-api
+  interval: 5m
+  secretRef:
+    name: registry-credentials
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: agyx-api
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: agyx-api
+  policy:
+    semver:
+      range: ">=0.0.0"
+  filterTags:
+    pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: agyx-portal
+  namespace: flux-system
+spec:
+  image: registry.sh-lucas.dev/agyx-portal
+  interval: 5m
+  secretRef:
+    name: registry-credentials
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: agyx-portal
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: agyx-portal
+  policy:
+    semver:
+      range: ">=0.0.0"
+  filterTags:
+    pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: agyx-cliente
+  namespace: flux-system
+spec:
+  image: registry.sh-lucas.dev/agyx-cliente
+  interval: 5m
+  secretRef:
+    name: registry-credentials
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: agyx-cliente
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: agyx-cliente
+  policy:
+    semver:
+      range: ">=0.0.0"
+  filterTags:
+    pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'

@@ -1,0 +1,12 @@
+# sqlite.db do agyx-next (carregado do ETL de homologação via PUT /libsql/snapshot).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: agyx-api-data
+  namespace: agyx
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi

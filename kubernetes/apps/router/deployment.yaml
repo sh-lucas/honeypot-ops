@@ -30,7 +30,7 @@ spec:
       annotations:
         # O nginx nao recarrega sozinho quando o ConfigMap muda. Alterar as rotas
         # exige bater este valor para forcar rollout, ou `kubectl rollout restart`.
-        checksum/config: "v2"
+        checksum/config: "v3"
     spec:
       # O router e um proxy: cada request atravessa o netns do pod QUATRO vezes
       # (recebe do cliente, manda pro upstream, recebe a resposta, devolve). Medido

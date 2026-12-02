@@ -8,5 +8,6 @@ resources:
   - checkup
   - observability
   - plinth
+  - agyx
   - router
   - minecraft

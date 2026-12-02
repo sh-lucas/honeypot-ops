@@ -1,0 +1,185 @@
+# Demo do agyx-next (reescrita) com dados de homologação.
+# Integrações externas DESLIGADAS: NOTIFY_DRIVER, INTEGRACOES_DRIVER, PARCEIRO_DRIVER,
+# CEP_DRIVER, CRON_ENABLED e as chaves de entrada (FRIGELAR_API_KEY, SCHEDULER_TOKEN,
+# PAYMENT_LINK_TOKEN, TWILIO_AUTH_TOKEN) ficam sem valor de propósito: notificações
+# só vão para o log e as rotas de integração respondem 503. Não adicione nenhuma delas.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: agyx
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agyx-api
+  namespace: agyx
+  labels:
+    app: agyx-api
+spec:
+  replicas: 1
+  # SQLite num volume RWO: nunca duas instâncias ao mesmo tempo.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: agyx-api
+  template:
+    metadata:
+      labels:
+        app: agyx-api
+    spec:
+      containers:
+        - name: agyx-api
+          image: registry.sh-lucas.dev/agyx-api:0.1.0 # {"$imagepolicy": "flux-system:agyx-api"}
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          # TCP, não /health: o /health faz GET em google.com a cada chamada.
+          readinessProbe:
+            tcpSocket:
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds: 30
+          livenessProbe:
+            tcpSocket:
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 60
+          env:
+            - name: SERVER_PORT
+              value: "80"
+            - name: DATABASE_ROOT
+              value: /data
+            - name: TRUST_PROXY
+              value: "1"
+            - name: CORS_ORIGINS
+              value: https://agyx-portal.sh-lucas.dev,https://cliente-agyx.sh-lucas.dev
+            - name: PAINEL_URL
+              value: https://agyx-portal.sh-lucas.dev
+            - name: CLIENTE_URL
+              value: https://cliente-agyx.sh-lucas.dev
+            - name: STORAGE_DRIVER
+              value: gcs
+            - name: STORAGE_GCS_BUCKET
+              value: agyx-bucket-dev
+            # O bucket é o da homologação legada e a credencial também alcança o de
+            # produção: o app nunca apaga nem sobrescreve objeto existente.
+            - name: STORAGE_GCS_APPEND_ONLY
+              value: "1"
+            - name: GOOGLE_APPLICATION_CREDENTIALS
+              value: /secrets/gcs/key.json
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: agyx-secrets
+                  key: JWT_SECRET
+            - name: DATABASE_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: agyx-secrets
+                  key: DATABASE_ACCESS_KEY
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+            requests:
+              cpu: 50m
+              memory: 128Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: gcs
+              mountPath: /secrets/gcs
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: agyx-api-data
+        - name: gcs
+          secret:
+            secretName: agyx-secrets
+            items:
+              - key: GCS_KEY_JSON
+                path: key.json
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agyx-portal
+  namespace: agyx
+  labels:
+    app: agyx-portal
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agyx-portal
+  template:
+    metadata:
+      labels:
+        app: agyx-portal
+    spec:
+      # A imagem roda como nginx sem root (uid 101) e escuta na 80.
+      securityContext:
+        sysctls:
+          - name: net.ipv4.ip_unprivileged_port_start
+            value: "0"
+      containers:
+        - name: agyx-portal
+          image: registry.sh-lucas.dev/agyx-portal:0.1.0 # {"$imagepolicy": "flux-system:agyx-portal"}
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 60
+          resources:
+            limits:
+              cpu: 100m
+              memory: 64Mi
+            requests:
+              cpu: 5m
+              memory: 16Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agyx-cliente
+  namespace: agyx
+  labels:
+    app: agyx-cliente
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agyx-cliente
+  template:
+    metadata:
+      labels:
+        app: agyx-cliente
+    spec:
+      # A imagem roda como nginx sem root (uid 101) e escuta na 80.
+      securityContext:
+        sysctls:
+          - name: net.ipv4.ip_unprivileged_port_start
+            value: "0"
+      containers:
+        - name: agyx-cliente
+          image: registry.sh-lucas.dev/agyx-cliente:0.1.0 # {"$imagepolicy": "flux-system:agyx-cliente"}
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 60
+          resources:
+            limits:
+              cpu: 100m
+              memory: 64Mi
+            requests:
+              cpu: 5m
+              memory: 16Mi

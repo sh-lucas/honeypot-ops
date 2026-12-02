@@ -61,6 +61,9 @@ data:
       upstream plinth      { server plinth.plinth.svc.cluster.local:80;        keepalive 128; }
       upstream checkup     { server checkup.checkup.svc.cluster.local:80;      keepalive 64;  }
       upstream hello_world { server hello-world.default.svc.cluster.local:80;  keepalive 64;  }
+      upstream agyx_api     { server agyx-api.agyx.svc.cluster.local:80;      keepalive 32;  }
+      upstream agyx_portal  { server agyx-portal.agyx.svc.cluster.local:80;   keepalive 16;  }
+      upstream agyx_cliente { server agyx-cliente.agyx.svc.cluster.local:80;  keepalive 16;  }
 
       # Servicos internos. So existem no listener 8443, alcancado pela 443 do
       # host via REDIRECT. A internet chega ate esse listener, mas o `deny all`
@@ -119,6 +122,34 @@ data:
         http2 on;
         server_name hello-world.sh-lucas.dev;
         location / { proxy_pass http://hello_world; }
+      }
+
+      # Demo do agyx-next (kubernetes/apps/agyx).
+      server {
+        listen 127.0.0.1:8080;
+        listen 8443 ssl;
+        http2 on;
+        server_name agyx-api.sh-lucas.dev;
+        # Upload de fotos/NF passa pela API; o zip de notas do ciclo leva minutos.
+        client_max_body_size 50m;
+        proxy_read_timeout 300s;
+        location / { proxy_pass http://agyx_api; }
+      }
+
+      server {
+        listen 127.0.0.1:8080;
+        listen 8443 ssl;
+        http2 on;
+        server_name agyx-portal.sh-lucas.dev;
+        location / { proxy_pass http://agyx_portal; }
+      }
+
+      server {
+        listen 127.0.0.1:8080;
+        listen 8443 ssl;
+        http2 on;
+        server_name cliente-agyx.sh-lucas.dev;
+        location / { proxy_pass http://agyx_cliente; }
       }
 
       # BitPrep (namespace manual `bitprep`, fora do Flux).
