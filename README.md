@@ -77,6 +77,7 @@ Pela interface pública (`enp0s6`), só pacotes originados de faixas oficiais da
 As aplicações públicas rodam com NetworkPolicies de egresso rígidas:
 - `plinth` e `checkup`: DNS (`kube-dns`), telemetria para o `otel-collector` (`:4318`) e internet pública, com bloqueio explícito de faixas privadas (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, `169.254.0.0/16`), isolando o apiserver, a porta 22 do nó, a malha Tailscale, os metadados da instância e outros serviços internos.
 - `hello-world`: apenas DNS.
+- `bitprep`: frontend e backend com DNS, o próprio Postgres e internet pública, com o mesmo bloqueio de faixas privadas; o Postgres só aceita o backend e não sai para lugar nenhum. Só a rede está no Flux (`kubernetes/apps/bitprep`); o deploy do app é manual.
 - `router`: roda com `hostNetwork`, onde NetworkPolicy não vale. O egresso dele é contido pela cadeia `router-egress` (iptables por uid 101) em `nixos/configuration.nix`.
 
 ### Custo de CPU e Performance do Ingress
@@ -99,7 +100,7 @@ honeypot-ops/
 │   ├── hardware-configuration.nix # Módulos de kernel e suporte de arquitetura (aarch64)
 │   └── secrets/                 # Secrets do host (ex: registries.sops.yaml) e guia de bootstrap
 ├── kubernetes/                  # Manifestos do cluster reconciliados pelo FluxCD
-│   ├── apps/                    # Aplicações (router, plinth, checkup, agyx, hello-world, observability, registry, coredns-custom, cloudflare [aposentado], minecraft [desligado])
+│   ├── apps/                    # Aplicações (router, plinth, checkup, agyx, hello-world, observability, registry, coredns-custom, cloudflare [aposentado], minecraft [desligado], bitprep [só rede])
 │   ├── infra/                   # Infraestrutura base do cluster (cert-manager, traefik)
 │   ├── flux-system/             # Componentes do Flux, sync e credencial do registry (automações de imagem ficam em apps/checkup e apps/plinth)
 │   ├── kustomization.yaml       # Kustomization raiz de entrada do cluster
