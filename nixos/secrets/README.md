@@ -134,3 +134,20 @@ SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt" \
 Nos secrets compartilhados, as duas identidades são recipients válidos (OR): a perda da identidade host
 não invalida a recuperação pela identidade pessoal, desde que o backup da
 chave pessoal esteja disponível.
+
+### Perdi a chave pessoal
+
+A chave host abre tudo, menos `secrets/kubeconfig.sops.yaml`, e continua no
+cluster. Copie-a para o computador, gere outra pessoal e troque a pública
+antiga pela nova no `.sops.yaml`:
+
+```sh
+umask 077; mkdir -p ~/.config/sops/age
+ssh lucas@oracle 'KUBECONFIG=/etc/rancher/k3s/k3s.yaml k3s kubectl -n flux-system get secret sops-age -o json' \
+  | jq -r '.data["age.agekey"]' | base64 -d > ~/.config/sops/age/oracle-host-key.txt
+age-keygen -o ~/.config/sops/age/keys.txt
+SOPS_AGE_KEY_FILE=~/.config/sops/age/oracle-host-key.txt sops updatekeys ARQUIVO # em cada .sops.yaml
+```
+
+Depois baixe o kubeconfig com `just kubeconfig`, recriptografe-o em
+`secrets/kubeconfig.sops.yaml` e rode `just check`.
