@@ -167,7 +167,7 @@ spec:
             value: "0"
       containers:
         - name: agyx-cliente
-          image: registry.sh-lucas.dev/agyx-cliente:0.2.0 # {"$imagepolicy": "flux-system:agyx-cliente"}
+          image: registry.sh-lucas.dev/agyx-cliente:0.3.0 # {"$imagepolicy": "flux-system:agyx-cliente"}
           imagePullPolicy: Always
           ports:
             - containerPort: 80
