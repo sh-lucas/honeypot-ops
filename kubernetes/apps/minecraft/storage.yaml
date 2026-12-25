@@ -3,6 +3,9 @@ kind: PersistentVolumeClaim
 metadata:
   name: minecraft-data
   namespace: minecraft
+  annotations:
+    # O PV e reclaimPolicy Delete: sem o PVC, o mundo e apagado do disco.
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   accessModes:
     - ReadWriteOnce

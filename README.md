@@ -65,7 +65,10 @@ Pela interface pública (`enp0s6`), só pacotes originados de faixas oficiais da
 1. **Borda (Oracle Cloud)**: A Security List / NSG no nível da VCN descarta qualquer tráfego na porta 443 fora da lista de CIDRs da Cloudflare antes de atingir a VM (configurado no console da OCI, fora deste repositório).
 2. **Host (NixOS)**: A cadeia `public-block` em `mangle PREROUTING` no [nixos/configuration.nix](nixos/configuration.nix) valida os CIDRs da Cloudflare e dropa qualquer conexão direta no IP de origem do servidor.
 
-**Exceção: Minecraft** ([kubernetes/apps/minecraft](kubernetes/apps/minecraft)). A Cloudflare não faz proxy do jogo, então a `public-block` aceita `25565/tcp` (Java), `19132/udp` + `19132/tcp` + `19133/udp` (Bedrock: RakNet e NetherNet) de qualquer origem, e o pod as recebe via `hostPort`. Passos manuais, fora do repositório: registro `A minecraft` **DNS-only** (nuvem cinza) na Cloudflare apontando para o IP de origem, e essas portas liberadas na Security List da VCN. Whitelist desligada (`ENABLE_WHITELIST` em `app.yaml`): com `ONLINE_MODE=FALSE`, qualquer um entra com qualquer nick.
+**Minecraft (desligado)** ([kubernetes/apps/minecraft](kubernetes/apps/minecraft)): `replicas: 0` e portas fechadas na `public-block`; o mundo continua no PVC `minecraft-data`, que o Flux não remove (`prune: disabled`). A Cloudflare não faz proxy do jogo, então para religar:
+1. `ACCEPT` na `public-block`, antes do `DROP`, para `25565/tcp` (Java), `19132/udp` + `19132/tcp` + `19133/udp` (Bedrock), e `just deploy`. Não vão no `allowedTCPPorts`: entram por `hostPort`.
+2. As mesmas portas na Security List da VCN e um registro `A minecraft` **DNS-only** apontando para o IP de origem (fora do repositório).
+3. `replicas: 1` em `app.yaml`, commit e push. Avalie antes ligar a whitelist (`ENABLE_WHITELIST` e `ENFORCE_WHITELIST`): com `ONLINE_MODE=FALSE`, qualquer um entra com qualquer nick.
 
 **IPv4 apenas.** A `public-block` não tem equivalente em ip6tables, e o `allowedTCPPorts` abre 443/8443 também em IPv6. Hoje a `enp0s6` não tem IPv6 global; se um dia a VCN ganhar IPv6, a origem fica exposta sem o filtro da Cloudflare.
 
@@ -96,7 +99,7 @@ honeypot-ops/
 │   ├── hardware-configuration.nix # Módulos de kernel e suporte de arquitetura (aarch64)
 │   └── secrets/                 # Secrets do host (ex: registries.sops.yaml) e guia de bootstrap
 ├── kubernetes/                  # Manifestos do cluster reconciliados pelo FluxCD
-│   ├── apps/                    # Aplicações (router, plinth, checkup, hello-world, observability, registry, coredns-custom, cloudflare [aposentado])
+│   ├── apps/                    # Aplicações (router, plinth, checkup, agyx, hello-world, observability, registry, coredns-custom, cloudflare [aposentado], minecraft [desligado])
 │   ├── infra/                   # Infraestrutura base do cluster (cert-manager, traefik)
 │   ├── flux-system/             # Componentes do Flux, sync e credencial do registry (automações de imagem ficam em apps/checkup e apps/plinth)
 │   ├── kustomization.yaml       # Kustomization raiz de entrada do cluster
@@ -135,7 +138,8 @@ Quase tudo é reconstruível a partir do Git. O que não é:
 
 | Estado | Onde fica no host |
 |---|---|
-| SQLite do `plinth` e do `checkup` | PVCs `local-path` em `/var/lib/rancher/k3s/storage/` |
+| SQLite do `plinth`, do `checkup` e do `agyx` | PVCs `local-path` em `/var/lib/rancher/k3s/storage/` |
+| Mundo do Minecraft (`minecraft-data`) | idem |
 | Imagens do registry (zot) e dados do OpenObserve | idem |
 | Datastore do K3s (SQLite via kine, não etcd) | `/var/lib/rancher/k3s/server/db/state.db` |
 | Token, CA e chave do `--secrets-encryption` | `/var/lib/rancher/k3s/server/{token,tls,cred}` |
