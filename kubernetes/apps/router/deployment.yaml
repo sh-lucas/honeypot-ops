@@ -52,7 +52,19 @@ spec:
         - name: nginx
           image: nginx:1.30.4-alpine
           # Ignora o entrypoint da imagem, que faz templating e escreve em disco.
-          command: ["nginx", "-c", "/etc/nginx/nginx.conf", "-g", "daemon off;"]
+          # O nginx so le o certificado no start: o laco confere de hora em hora se
+          # o cert-manager renovou o arquivo e so entao recarrega, sem derrubar conexao.
+          command:
+            - /bin/sh
+            - -c
+            - |
+              cert=/etc/nginx/tls/tls.crt
+              last=$(cksum < $cert)
+              while sleep 3600; do
+                now=$(cksum < $cert)
+                [ "$now" = "$last" ] || { nginx -t -q && nginx -s reload && last=$now; }
+              done &
+              exec nginx -c /etc/nginx/nginx.conf -g "daemon off;"
           ports:
             - name: http
               containerPort: 8080

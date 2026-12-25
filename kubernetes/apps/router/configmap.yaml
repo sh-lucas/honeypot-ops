@@ -152,7 +152,7 @@ data:
         location / { proxy_pass http://agyx_cliente; }
       }
 
-      # BitPrep (namespace manual `bitprep`, fora do Flux).
+      # BitPrep (deploy manual; no Flux so a rede, em kubernetes/apps/bitprep).
       # Usa resolver dinamico para nao derrubar o router caso o namespace seja
       # removido ou recriado sem mexer neste ConfigMap.
       server {
