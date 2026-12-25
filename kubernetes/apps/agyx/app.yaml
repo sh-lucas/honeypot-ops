@@ -126,7 +126,7 @@ spec:
             value: "0"
       containers:
         - name: agyx-portal
-          image: registry.sh-lucas.dev/agyx-portal:0.2.0 # {"$imagepolicy": "flux-system:agyx-portal"}
+          image: registry.sh-lucas.dev/agyx-portal:0.3.0 # {"$imagepolicy": "flux-system:agyx-portal"}
           imagePullPolicy: Always
           ports:
             - containerPort: 80
