@@ -306,7 +306,9 @@ ${lib.concatMapStrings (cidr: ''
     after = [ "network.target" "k3s.service" ];
     wantedBy = [ "multi-user.target" ];
     serviceConfig = {
-      ExecStart = "${pkgs.socat}/bin/socat UDP-LISTEN:53,bind=100.72.43.20,fork UDP:10.43.0.10:53";
+      # -T: UDP nao tem fim de conexao; sem timeout, cada consulta deixa um
+      # processo filho parado para sempre.
+      ExecStart = "${pkgs.socat}/bin/socat -T 30 UDP-LISTEN:53,bind=100.72.43.20,fork UDP:10.43.0.10:53";
       Restart = "always";
       RestartSec = "5s";
     };
