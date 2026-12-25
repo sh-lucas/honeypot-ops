@@ -75,7 +75,7 @@ Pela interface pública (`enp0s6`), só pacotes originados de faixas oficiais da
 ### Contenção de Saída (Egress) das Aplicações
 
 As aplicações públicas rodam com NetworkPolicies de egresso rígidas:
-- `plinth` e `checkup`: DNS (`kube-dns`), telemetria para o `otel-collector` (`:4318`) e internet pública, com bloqueio explícito de faixas privadas (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`), isolando o apiserver, a porta 22 do nó, a malha Tailscale e outros serviços internos.
+- `plinth` e `checkup`: DNS (`kube-dns`), telemetria para o `otel-collector` (`:4318`) e internet pública, com bloqueio explícito de faixas privadas (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, `169.254.0.0/16`), isolando o apiserver, a porta 22 do nó, a malha Tailscale, os metadados da instância e outros serviços internos.
 - `hello-world`: apenas DNS.
 - `router`: roda com `hostNetwork`, onde NetworkPolicy não vale. O egresso dele é contido pela cadeia `router-egress` (iptables por uid 101) em `nixos/configuration.nix`.
 
