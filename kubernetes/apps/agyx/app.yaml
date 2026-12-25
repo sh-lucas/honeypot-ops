@@ -30,7 +30,7 @@ spec:
     spec:
       containers:
         - name: agyx-api
-          image: registry.sh-lucas.dev/agyx-api:0.2.0 # {"$imagepolicy": "flux-system:agyx-api"}
+          image: registry.sh-lucas.dev/agyx-api:0.3.0 # {"$imagepolicy": "flux-system:agyx-api"}
           imagePullPolicy: Always
           ports:
             - containerPort: 80
